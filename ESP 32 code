@@ -1,0 +1,260 @@
+#include <Wire.h>
+#include <Adafruit_PWMServoDriver.h>
+
+// ===== PWM DRIVER =====
+Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver();
+
+String lastCmd = "";
+
+// ===== SERVO LIMITS =====
+#define SERVOMIN 125
+#define SERVOMAX 575
+
+// ===== FUNCTION =====
+int angleToPulse(int ang)
+{
+  return map(ang, 0, 180, SERVOMIN, SERVOMAX);
+}
+
+// ===== SETUP =====
+void setup()
+{
+  Serial.begin(115200);
+  Serial2.begin(115200, SERIAL_8N1, 16, 17); // Pi → ESP32
+
+  pwm.begin();
+  pwm.setPWMFreq(60);
+
+  Serial.println("System Ready...");
+}
+
+// ===== DEFAULT POSITION =====
+void setDefaultPose()
+{
+  pwm.setPWM(0, 0, angleToPulse(45));
+  pwm.setPWM(1, 0, angleToPulse(50));
+
+  pwm.setPWM(2, 0, angleToPulse(135));
+  pwm.setPWM(3, 0, angleToPulse(130));
+
+  pwm.setPWM(4, 0, angleToPulse(135));
+  pwm.setPWM(5, 0, angleToPulse(130));
+
+  pwm.setPWM(6, 0, angleToPulse(45));
+  pwm.setPWM(7, 0, angleToPulse(50));
+}
+
+// ===== FORWARD WALK =====
+void moveForward()
+{
+  Serial.println("Forward");
+
+  pwm.setPWM(1, 0, angleToPulse(90));
+  delay(100);
+  pwm.setPWM(0, 0, angleToPulse(0));
+  delay(100);
+  pwm.setPWM(2, 0, angleToPulse(180));
+  delay(100);
+  pwm.setPWM(1, 0, angleToPulse(60));
+  delay(100);
+
+  pwm.setPWM(3, 0, angleToPulse(90));
+  pwm.setPWM(4, 0, angleToPulse(170));
+  pwm.setPWM(6, 0, angleToPulse(10));
+  delay(150);
+
+  pwm.setPWM(5, 0, angleToPulse(160));
+  pwm.setPWM(7, 0, angleToPulse(20));
+  delay(200);
+
+  setDefaultPose();
+}
+
+// ===== RIGHT TURN =====
+void moveRighta()
+{
+  Serial.println("Right 1");
+
+  pwm.setPWM(1, 0, angleToPulse(90));
+  delay(100);
+  pwm.setPWM(0, 0, angleToPulse(30));
+  delay(100);
+
+  pwm.setPWM(3, 0, angleToPulse(90));
+  pwm.setPWM(2, 0, angleToPulse(120));
+  delay(150);
+
+  pwm.setPWM(5, 0, angleToPulse(90));
+  pwm.setPWM(4, 0, angleToPulse(120));
+  delay(150);
+
+  pwm.setPWM(7, 0, angleToPulse(90));
+  pwm.setPWM(6, 0, angleToPulse(30));
+  delay(150);
+
+  setDefaultPose();
+}
+
+void moveRightb()
+{
+  Serial.println("Right 2");
+
+  pwm.setPWM(1, 0, angleToPulse(90));
+  delay(100);
+  pwm.setPWM(0, 0, angleToPulse(15));
+  delay(100);
+
+  pwm.setPWM(3, 0, angleToPulse(90));
+  pwm.setPWM(2, 0, angleToPulse(105));
+  delay(150);
+
+  pwm.setPWM(5, 0, angleToPulse(90));
+  pwm.setPWM(4, 0, angleToPulse(105));
+  delay(150);
+
+  pwm.setPWM(7, 0, angleToPulse(90));
+  pwm.setPWM(6, 0, angleToPulse(15));
+  delay(150);
+
+  setDefaultPose();
+}
+
+void moveRightc()
+{
+  Serial.println("Right 3");
+
+  pwm.setPWM(1, 0, angleToPulse(90));
+  delay(100);
+  pwm.setPWM(0, 0, angleToPulse(0));
+  delay(100);
+
+  pwm.setPWM(3, 0, angleToPulse(90));
+  pwm.setPWM(2, 0, angleToPulse(90));
+  delay(150);
+
+  pwm.setPWM(5, 0, angleToPulse(90));
+  pwm.setPWM(4, 0, angleToPulse(90));
+  delay(150);
+
+  pwm.setPWM(7, 0, angleToPulse(90));
+  pwm.setPWM(6, 0, angleToPulse(0));
+  delay(150);
+
+  setDefaultPose();
+}
+
+// ===== LEFT TURN =====
+void moveLefta()
+{
+  Serial.println("Left 1");
+
+  pwm.setPWM(1, 0, angleToPulse(90));
+  delay(100);
+  pwm.setPWM(0, 0, angleToPulse(60));
+  delay(100);
+
+  pwm.setPWM(3, 0, angleToPulse(90));
+  pwm.setPWM(2, 0, angleToPulse(150));
+  delay(150);
+
+  pwm.setPWM(5, 0, angleToPulse(90));
+  pwm.setPWM(4, 0, angleToPulse(150));
+  delay(150);
+
+  pwm.setPWM(7, 0, angleToPulse(90));
+  pwm.setPWM(6, 0, angleToPulse(60));
+  delay(150);
+
+  setDefaultPose();
+}
+
+void moveLeftb()
+{
+  Serial.println("Left 2");
+
+  pwm.setPWM(1, 0, angleToPulse(90));
+  delay(100);
+  pwm.setPWM(0, 0, angleToPulse(75));
+  delay(100);
+
+  pwm.setPWM(3, 0, angleToPulse(90));
+  pwm.setPWM(2, 0, angleToPulse(165));
+  delay(150);
+
+  pwm.setPWM(5, 0, angleToPulse(90));
+  pwm.setPWM(4, 0, angleToPulse(165));
+  delay(150);
+
+  pwm.setPWM(7, 0, angleToPulse(90));
+  pwm.setPWM(6, 0, angleToPulse(75));
+  delay(150);
+
+  setDefaultPose();
+}
+
+void moveLeftc()
+{
+  Serial.println("Left 3");
+
+  pwm.setPWM(1, 0, angleToPulse(90));
+  delay(100);
+  pwm.setPWM(0, 0, angleToPulse(90));
+  delay(100);
+
+  pwm.setPWM(3, 0, angleToPulse(90));
+  pwm.setPWM(2, 0, angleToPulse(180));
+  delay(150);
+
+  pwm.setPWM(5, 0, angleToPulse(90));
+  pwm.setPWM(4, 0, angleToPulse(180));
+  delay(150);
+
+  pwm.setPWM(7, 0, angleToPulse(90));
+  pwm.setPWM(6, 0, angleToPulse(90));
+  delay(150);
+
+  setDefaultPose();
+}
+
+// ===== MAIN LOOP =====
+void loop()
+{
+  setDefaultPose();
+
+  if (Serial2.available())
+  {
+    String data = Serial2.readStringUntil('\n');
+    data.trim();
+
+    int commaIndex = data.indexOf(',');
+
+    if (commaIndex > 0)
+    {
+      String cmd = data.substring(0, commaIndex);
+      cmd.trim();
+
+      // ===== NEW CONDITION =====
+      if (cmd == lastCmd)
+      {
+        // Same command → do nothing
+        return;
+      }
+
+      lastCmd = cmd; // update only when new
+
+      Serial.print("New Command: ");
+      Serial.println(cmd);
+
+      // ===== YOUR SAME LOGIC =====
+      //if (cmd == "0") moveForward();
+
+       if (cmd == "1") moveRighta();
+      else if (cmd == "2") moveRightb();
+      else if (cmd == "3" || cmd == "4") moveRightc();
+
+      else if (cmd == "-1") moveLefta();
+      else if (cmd == "-2") moveLeftb();
+      else if (cmd == "-3" || cmd == "-4") moveLeftc();
+    }
+  }
+}
