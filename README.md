@@ -82,7 +82,7 @@ Camera Feed → YOLOv11 (NCNN) Inference → Bounding Box + Center (x, y)
 
 ## 📷 Demo
 
-*(Add images/GIFs/video links of the robot in action here)*
+<img width="910" height="652" alt="image" src="https://github.com/user-attachments/assets/5d9ab53c-1422-40a4-b75d-7150273b6e4a" /><img width="654" height="486" alt="image" src="https://github.com/user-attachments/assets/2c3d791c-baba-43e5-8e88-7ca67daa83fc" />
 
 ---
 
