@@ -1,0 +1,172 @@
+🟢 STEP 1
+#Runtime → Change runtime type
+#Select GPU
+#Save
+
+🟢 STEP 2 — Install YOLO
+
+!pip install ultralytics
+
+from ultralytics import YOLO
+
+
+🟢 STEP 3 — Mount Google Drive
+
+from google.colab import drive
+drive.mount('/content/drive')
+
+			#--------------------folder should look like 
+					       	hand3/
+                 			                ├── img/
+                       				        ├── labels/
+                      	        		        └── classes.txt
+
+🟢 STEP 4 — Check Class IDs
+
+import os
+
+label_path = "/content/drive/MyDrive/hand3/labels"
+classes = set()
+
+for file in os.listdir(label_path):
+    with open(os.path.join(label_path, file)) as f:
+        for line in f:
+            classes.add(int(line.split()[0]))
+
+print("Classes found:", classes)
+
+			##----------output = {0, 1}
+			##---------- if not then fallow the give code and check again 
+
+import os
+
+label_path = "/content/drive/MyDrive/image_processing/hand4/labels"
+
+mapping = {2: 0, 3: 1}
+
+for file in os.listdir(label_path):
+    full_path = os.path.join(label_path, file)
+    
+    new_lines = []
+    with open(full_path, "r") as f:
+        lines = f.readlines()
+        
+        for line in lines:
+            parts = line.strip().split()
+            old_class = int(parts[0])
+            
+            # change class id
+            parts[0] = str(mapping[old_class])
+            
+            new_lines.append(" ".join(parts))
+    
+    with open(full_path, "w") as f:
+        f.write("\n".join(new_lines))
+
+print("✅ Class IDs remapped successfully!")
+
+🟢 STEP 5 — Create Train/Val Split
+
+
+import os, shutil, random
+
+ROOT = "/content/drive/MyDrive/hand3"       #---------------address
+DATASET = "/content/dataset"
+
+!rm -rf /content/dataset
+
+os.makedirs(f"{DATASET}/images/train", exist_ok=True)
+os.makedirs(f"{DATASET}/images/val", exist_ok=True)
+os.makedirs(f"{DATASET}/labels/train", exist_ok=True)
+os.makedirs(f"{DATASET}/labels/val", exist_ok=True)
+
+images = os.listdir(f"{ROOT}/img")
+random.shuffle(images)
+
+split = int(0.8 * len(images))
+
+for img in images[:split]:
+    shutil.copy(f"{ROOT}/img/{img}", f"{DATASET}/images/train/{img}")
+    shutil.copy(f"{ROOT}/labels/{img.replace('.jpg','.txt')}",
+                f"{DATASET}/labels/train/{img.replace('.jpg','.txt')}")
+
+for img in images[split:]:
+    shutil.copy(f"{ROOT}/img/{img}", f"{DATASET}/images/val/{img}")
+    shutil.copy(f"{ROOT}/labels/{img.replace('.jpg','.txt')}",
+                f"{DATASET}/labels/val/{img.replace('.jpg','.txt')}")
+
+print("Dataset ready.")
+
+
+
+🟢 STEP 6 — Create data.yaml
+
+
+with open("/content/drive/MyDrive/hand3/classes.txt") as f:     #---------------address
+    names = [line.strip() for line in f.readlines()]
+
+data_yaml = f"""
+path: /content/dataset
+train: images/train
+val: images/val
+nc: {len(names)}
+names: {names}
+"""
+
+with open("/content/data.yaml", "w") as f:
+    f.write(data_yaml)
+
+print("data.yaml created")
+
+
+
+🟢 STEP 7 — Train Model
+
+
+model = YOLO('yolov8n.pt')
+
+model.train(
+    data='/content/data.yaml',
+    epochs=100,
+    imgsz=640,
+    batch=16,
+    patience=20,
+    name='hand_model'
+)
+
+
+
+🟢 STEP 8 — View Results
+
+
+!ls /content/runs/detect/hand_model/weights
+
+			#-------------------output = best.pt
+                			             last.pt
+
+!ls /content/runs/detect/hand_model/weights/
+
+			#-------------------output = best_ncnn_model  best.pt  last.pt
+                        #-------------------if you dont see this run the code 
+
+from ultralytics import YOLO
+
+model = YOLO('/content/runs/detect/hand_model/weights/best.pt')
+model.export(format='ncnn')
+
+    			#-------------------check again 
+
+
+
+
+
+🟢 STEP 9 — Download Trained Model
+
+
+from google.colab import files
+files.download('/content/runs/detect/hand_model/weights/best_ncnn_model.zip')
+
+
+
+
+
