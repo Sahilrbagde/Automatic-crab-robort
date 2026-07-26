@@ -1,0 +1,135 @@
+import os
+import sys
+import time
+import argparse
+
+import cv2
+from ultralytics import YOLO
+import serial
+
+# -------- ARGUMENTS --------
+parser = argparse.ArgumentParser()
+parser.add_argument('--model', required=True, help="Path to .pt model")
+parser.add_argument('--source', required=True, help="usb0 or video file")
+parser.add_argument('--thresh', default=0.5, help="confidence threshold")
+parser.add_argument('--resolution', default="320x240", help="e.g. 320x240")
+args = parser.parse_args()
+
+model_path = args.model
+img_source = args.source
+min_thresh = float(args.thresh)
+resW, resH = map(int, args.resolution.split('x'))
+
+# -------- LOAD MODEL --------
+if not os.path.exists(model_path):
+    print("ERROR: Model not found")
+    sys.exit(0)
+
+model = YOLO(model_path)
+labels = model.names
+
+# -------- VIDEO SOURCE --------
+if 'usb' in img_source:
+    cap = cv2.VideoCapture(int(img_source[3:]))
+else:
+    cap = cv2.VideoCapture(img_source)
+
+cap.set(3, resW)
+cap.set(4, resH)
+
+# -------- SERIAL (UART) --------
+ser = serial.Serial('/dev/ttyAMA0', 115200, timeout=1)
+time.sleep(2)
+
+# -------- CONTROL --------
+last_region = None
+last_send_time = 0
+send_interval = 0.05  # 50 ms
+
+# -------- FPS --------
+fps_buf = []
+fps_len = 20
+avg_fps = 0.0
+
+print("Started. Press 'q' to quit.")
+
+while True:
+    t0 = time.perf_counter()
+
+    ret, frame = cap.read()
+    if not ret:
+        print("Camera error")
+        break
+
+    results = model(frame, verbose=False)
+    detections = results[0].boxes
+
+    sent_this_frame = False
+
+    for i in range(len(detections)):
+        xyxy = detections[i].xyxy.cpu().numpy().squeeze()
+        xmin, ymin, xmax, ymax = xyxy.astype(int)
+
+        class_id = int(detections[i].cls.item())
+        classname = labels[class_id]
+        conf = float(detections[i].conf.item())
+
+        if conf < min_thresh:
+            continue
+
+        # -------- CENTER --------
+        cx = int((xmin + xmax) / 2)
+        cy = int((ymin + ymax) / 2)
+
+        # -------- REGION (-4..+4) --------
+        frame_w = frame.shape[1]
+        region = int((cx / frame_w) * 9) - 4
+        region = max(-4, min(4, region))
+
+        # deadband (reduce jitter)
+        if abs(region) <= 1:
+            region = 0
+
+        # -------- SEND (UPDATED ONLY HERE) --------
+        now = time.time()
+        if region != last_region or (now - last_send_time) > send_interval:
+            message = f"{region},{classname}\n"
+            ser.write(message.encode())
+
+            last_region = region
+            last_send_time = now
+
+        # -------- DEBUG --------
+        print(f"{classname}, x:{cx}, region:{region}, fps:{avg_fps:.2f}")
+
+        # -------- DRAW --------
+        cv2.circle(frame, (cx, cy), 4, (0, 0, 255), -1)
+        cv2.putText(frame, f"R:{region}", (xmin, max(0, ymin-10)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,255,0), 2)
+
+        sent_this_frame = True
+        break
+
+    # -------- NO DETECTION --------
+    # Do nothing → no data sent
+
+    # -------- FPS --------
+    t1 = time.perf_counter()
+    fps = 1.0 / max(1e-6, (t1 - t0))
+    fps_buf.append(fps)
+    if len(fps_buf) > fps_len:
+        fps_buf.pop(0)
+    avg_fps = sum(fps_buf) / len(fps_buf)
+
+    cv2.putText(frame, f"FPS: {avg_fps:.2f}", (10, 20),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,255,0), 2)
+
+    cv2.imshow("Pi YOLO", frame)
+
+    if cv2.waitKey(1) & 0xFF == ord('q'):
+        break
+
+# -------- CLEANUP --------
+ser.close()
+cap.release()
+cv2.destroyAllWindows()
